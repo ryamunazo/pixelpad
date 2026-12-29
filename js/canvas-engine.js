@@ -1,6 +1,7 @@
 // キャンバス描画エンジン（ズーム/パン座標変換、レイヤー合成、オニオンスキン、グリッド、ルーペ）
 
 import { getBgRgba, getPaletteById, rgbaToHex } from './palettes.js';
+import { compositeFramePixels } from './db.js';
 
 export class CanvasEngine {
   constructor(canvas) {
@@ -131,18 +132,8 @@ export class CanvasEngine {
       targetCanvas.width = w;
       targetCanvas.height = h;
     }
-    targetCtx.imageSmoothingEnabled = false;
-    targetCtx.clearRect(0, 0, w, h);
-
-    const frame = proj.frames[frameIndex];
-    for (const layer of frame.layers) {
-      if (!layer.visible || layer.opacity <= 0) continue;
-      this._layerCtx.putImageData(new ImageData(layer.pixels, w, h), 0, 0);
-      targetCtx.save();
-      targetCtx.globalAlpha = layer.opacity / 100;
-      targetCtx.drawImage(this._layerCanvas, 0, 0);
-      targetCtx.restore();
-    }
+    const merged = compositeFramePixels(proj.frames[frameIndex], w, h, null);
+    targetCtx.putImageData(new ImageData(merged, w, h), 0, 0);
   }
 
   sampleCompositePixel(cx, cy, frameIndex = this.activeFrameIndex) {

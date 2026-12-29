@@ -280,13 +280,8 @@ export class GalleryUI {
       const paletteLocked = palette.isFree ? false : lockChk.checked;
       const bgMode = container.querySelector('#np-bg').value;
 
+      // 初期背景はキャンバスの最背面背景(bgMode)として描画し、レイヤー1自体は透明から開始する
       const pixels = new Uint8ClampedArray(w * h * 4);
-      if (bgMode !== 'transparent') {
-        const bg = getBgRgba(bgMode, palette);
-        for (let i = 0; i < pixels.length; i += 4) {
-          pixels[i] = bg[0]; pixels[i + 1] = bg[1]; pixels[i + 2] = bg[2]; pixels[i + 3] = bg[3];
-        }
-      }
 
       const project = {
         id: generateId(),

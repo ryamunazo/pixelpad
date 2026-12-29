@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pixelpad-v4';
+const CACHE_NAME = 'pixelpad-v5';
 const ASSETS = [
   './',
   './index.html',

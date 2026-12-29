@@ -113,31 +113,47 @@ export function dataURLToPixels(dataURL, width, height) {
 }
 
 export function compositeFramePixels(frame, width, height, bgRgba = null) {
-  const c = document.createElement('canvas');
-  c.width = width;
-  c.height = height;
-  const ctx = c.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
+  const len = width * height * 4;
+  const out = new Uint8ClampedArray(len);
 
   if (bgRgba && bgRgba[3] > 0) {
-    ctx.fillStyle = `rgba(${bgRgba[0]},${bgRgba[1]},${bgRgba[2]},${bgRgba[3] / 255})`;
-    ctx.fillRect(0, 0, width, height);
+    for (let i = 0; i < len; i += 4) {
+      out[i] = bgRgba[0];
+      out[i + 1] = bgRgba[1];
+      out[i + 2] = bgRgba[2];
+      out[i + 3] = bgRgba[3];
+    }
   }
-
-  const tmp = document.createElement('canvas');
-  tmp.width = width;
-  tmp.height = height;
-  const tctx = tmp.getContext('2d');
 
   for (const layer of frame.layers) {
     if (!layer.visible || layer.opacity <= 0) continue;
-    tctx.putImageData(new ImageData(layer.pixels, width, height), 0, 0);
-    ctx.save();
-    ctx.globalAlpha = layer.opacity / 100;
-    ctx.drawImage(tmp, 0, 0);
-    ctx.restore();
+    const src = layer.pixels;
+    const layerOpacity = layer.opacity / 100;
+
+    for (let i = 0; i < len; i += 4) {
+      const saRaw = src[i + 3];
+      if (saRaw === 0) continue;
+
+      const sa = (saRaw / 255) * layerOpacity;
+      if (sa >= 1) {
+        out[i] = src[i];
+        out[i + 1] = src[i + 1];
+        out[i + 2] = src[i + 2];
+        out[i + 3] = 255;
+        continue;
+      }
+
+      const da = out[i + 3] / 255;
+      const outA = sa + da * (1 - sa);
+      if (outA <= 0) continue;
+
+      out[i] = Math.round((src[i] * sa + out[i] * da * (1 - sa)) / outA);
+      out[i + 1] = Math.round((src[i + 1] * sa + out[i + 1] * da * (1 - sa)) / outA);
+      out[i + 2] = Math.round((src[i + 2] * sa + out[i + 2] * da * (1 - sa)) / outA);
+      out[i + 3] = Math.round(outA * 255);
+    }
   }
-  return new Uint8ClampedArray(ctx.getImageData(0, 0, width, height).data);
+  return out;
 }
 
 export function generateThumbnailDataURL(project) {
