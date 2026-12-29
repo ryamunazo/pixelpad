@@ -271,21 +271,35 @@ export class CanvasEngine {
       return;
     }
 
-    const cellPx = Math.max(8, Math.min(16, this.scale >= 4 ? this.scale : 8));
     const c1 = style === 'light' ? '#e6e6e6' : '#2a2a2a';
     const c2 = style === 'light' ? '#ffffff' : '#363636';
     ctx.fillStyle = c1;
     ctx.fillRect(0, 0, drawW, drawH);
     ctx.fillStyle = c2;
-    const cols = Math.ceil(drawW / cellPx);
-    const rows = Math.ceil(drawH / cellPx);
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, drawW, drawH);
     ctx.clip();
-    for (let y = 0; y < rows; y++) {
-      for (let x = (y % 2); x < cols; x += 2) {
-        ctx.fillRect(x * cellPx, y * cellPx, cellPx, cellPx);
+    if (this.scale >= 4) {
+      // 拡大時は「1ドット＝1マス」でドットと完全に連動させる
+      for (let y = 0; y < h; y++) {
+        const y0 = Math.round(y * this.scale);
+        const y1 = Math.round((y + 1) * this.scale);
+        for (let x = (y % 2); x < w; x += 2) {
+          const x0 = Math.round(x * this.scale);
+          const x1 = Math.round((x + 1) * this.scale);
+          ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        }
+      }
+    } else {
+      // 縮小時はチカチカしないよう最小8pxの市松模様にする
+      const cellPx = 8;
+      const cols = Math.ceil(drawW / cellPx);
+      const rows = Math.ceil(drawH / cellPx);
+      for (let y = 0; y < rows; y++) {
+        for (let x = (y % 2); x < cols; x += 2) {
+          ctx.fillRect(x * cellPx, y * cellPx, cellPx, cellPx);
+        }
       }
     }
     ctx.restore();
