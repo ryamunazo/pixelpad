@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS = {
   snapToGrid: false,
   showGrid1px: true,
   tileGridSize: 0, // 0, 8, 16, 24, 32
+  checkerStyle: 'dark', // 'dark' | 'light' | 'white' | 'black'
   showPip: false,
   pipScale: 2,
   pipTiled: false,

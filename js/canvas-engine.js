@@ -267,11 +267,25 @@ export class CanvasEngine {
       ctx.fillRect(0, 0, drawW, drawH);
       return;
     }
-    // チェッカーボード（画面上で見やすい8〜12px相当の市松模様）
+    // 透過時の背景表示スタイル（ダーク市松 / ライト市松 / 真っ白 / 真っ黒）
+    const style = this.settings.checkerStyle || 'dark';
+    if (style === 'white') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, drawW, drawH);
+      return;
+    }
+    if (style === 'black') {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, drawW, drawH);
+      return;
+    }
+
     const cellPx = Math.max(8, Math.min(16, this.scale >= 4 ? this.scale : 8));
-    ctx.fillStyle = '#2a2a2a';
+    const c1 = style === 'light' ? '#e6e6e6' : '#2a2a2a';
+    const c2 = style === 'light' ? '#ffffff' : '#363636';
+    ctx.fillStyle = c1;
     ctx.fillRect(0, 0, drawW, drawH);
-    ctx.fillStyle = '#363636';
+    ctx.fillStyle = c2;
     const cols = Math.ceil(drawW / cellPx);
     const rows = Math.ceil(drawH / cellPx);
     ctx.save();
@@ -326,7 +340,9 @@ export class CanvasEngine {
   _drawGrids(ctx, w, h, drawW, drawH) {
     // 1px グリッド（拡大率が十分ある時のみ）
     if (this.settings.showGrid1px && this.scale >= 6) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      const style = this.settings.checkerStyle || 'dark';
+      const isBrightBg = this.project.bgMode === 'white' || (this.project.bgMode === 'transparent' && (style === 'light' || style === 'white'));
+      ctx.strokeStyle = isBrightBg ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.12)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = 1; x < w; x++) {

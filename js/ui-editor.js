@@ -49,6 +49,7 @@ export class EditorUI {
     this._cursorX = null;
     this._cursorY = null;
     this._dragMeasureText = '';
+    this.relatedBaseHex = '#FFF1E8';
 
     this._bindUIEvents();
     this._bindLifecycleEvents();
@@ -100,6 +101,11 @@ export class EditorUI {
       this.settings.snapToGrid = e.target.checked;
       this.saveCurrentSettings();
       this.showToast(e.target.checked ? 'グリッドスナップ ON' : 'グリッドスナップ OFF');
+    };
+    document.getElementById('opt-checker-style').onchange = (e) => {
+      this.settings.checkerStyle = e.target.value;
+      this.saveCurrentSettings();
+      this.engine.requestRender();
     };
     document.getElementById('opt-pip-visible').onchange = (e) => {
       this.settings.showPip = e.target.checked;
@@ -336,6 +342,7 @@ export class EditorUI {
     const pal = getPaletteById(project.paletteId);
     const defaultColor = pal.colors[7] || pal.colors[1] || pal.colors[0] || '#FFFFFF';
     this.tools.colorHex = defaultColor;
+    this.relatedBaseHex = normalizeHex(defaultColor);
 
     this.engine.setProject(project, this.settings);
     this.engine.activeFrameIndex = this.activeFrameIndex;
@@ -346,6 +353,7 @@ export class EditorUI {
     document.getElementById('opt-grid-1px').checked = !!this.settings.showGrid1px;
     document.getElementById('opt-tile-grid').value = String(this.settings.tileGridSize || 0);
     document.getElementById('opt-snap-grid').checked = !!this.settings.snapToGrid;
+    document.getElementById('opt-checker-style').value = this.settings.checkerStyle || 'dark';
     document.getElementById('opt-pip-visible').checked = !!this.settings.showPip;
 
     this.syncToolButtons();
@@ -691,24 +699,29 @@ export class EditorUI {
     this.saveCurrentSettings();
   }
 
-  _refreshRelatedColorsInPopover(hex) {
+  _refreshRelatedColorsInPopover(baseHex = this.relatedBaseHex) {
     const bar = document.getElementById('related-colors-bar');
     if (!bar) return;
-    const related = generateRelatedColors(hex);
+    const related = generateRelatedColors(baseHex || this.tools.colorHex);
+    const activeHex = normalizeHex(this.tools.colorHex);
     bar.innerHTML = '';
     related.forEach((c, idx) => {
       const b = document.createElement('button');
-      b.className = 'related-swatch' + (idx === 3 ? ' center-color' : '');
+      b.className = 'related-swatch' + (normalizeHex(c) === activeHex ? ' center-color' : '');
       b.style.backgroundColor = c;
-      b.title = idx === 3 ? `現在色: ${c}` : `近い色: ${c}`;
-      b.onclick = () => this.setActiveColor(c);
+      b.title = idx === 3 ? `基準色: ${c}` : `近い色: ${c}`;
+      // 類似色バーからの選択では基準色を固定したまま描画色だけ切り替える
+      b.onclick = () => this.setActiveColor(c, true, false);
       bar.appendChild(b);
     });
   }
 
-  setActiveColor(hex, refreshPopover = true) {
+  setActiveColor(hex, refreshPopover = true, updateRelatedBase = true) {
     const norm = normalizeHex(hex);
     this.tools.colorHex = norm;
+    if (updateRelatedBase) {
+      this.relatedBaseHex = norm;
+    }
     if (refreshPopover) this._recordRecentColor(norm);
     this.updateCurrentColorUI();
     this.refreshQuickPalette();
@@ -727,21 +740,21 @@ export class EditorUI {
     const bar = document.getElementById('quick-palette-bar');
     bar.innerHTML = '';
 
-    const isFreeMode = pal.isFree || !this.project.paletteLocked;
-    if (isFreeMode) {
-      // 自由色モード時は現在色の「近い色・明暗ランプ7色」を自動表示＋最近使った色
+    // 自由色パレット選択時のみ、基準色からの「近い色・明暗ランプ7色」＋最近使った色を表示
+    if (pal.isFree) {
       const tag = document.createElement('span');
       tag.className = 'quick-bar-tag';
       tag.textContent = '近い色';
       bar.appendChild(tag);
 
-      const related = generateRelatedColors(this.tools.colorHex);
+      const activeHex = normalizeHex(this.tools.colorHex);
+      const related = generateRelatedColors(this.relatedBaseHex || activeHex);
       related.forEach((hex, idx) => {
         const btn = document.createElement('button');
-        btn.className = 'quick-swatch' + (idx === 3 ? ' active' : '');
+        btn.className = 'quick-swatch' + (normalizeHex(hex) === activeHex ? ' active' : '');
         btn.style.backgroundColor = hex;
-        btn.title = idx === 3 ? `現在色: ${hex}` : `近い色: ${hex}`;
-        btn.onclick = () => this.setActiveColor(hex);
+        btn.title = idx === 3 ? `基準色: ${hex}` : `近い色: ${hex}`;
+        btn.onclick = () => this.setActiveColor(hex, true, false);
         bar.appendChild(btn);
       });
 
@@ -755,7 +768,7 @@ export class EditorUI {
         btn.className = 'quick-swatch';
         btn.style.backgroundColor = hex;
         btn.title = `最近の色: ${hex}`;
-        btn.onclick = () => this.setActiveColor(hex);
+        btn.onclick = () => this.setActiveColor(hex, true, true);
         bar.appendChild(btn);
       });
       return;
@@ -815,7 +828,7 @@ export class EditorUI {
       document.getElementById('free-color-input').value = this.tools.colorHex;
       document.getElementById('free-hex-input').value = this.tools.colorHex;
       this._syncHsvFromHex(this.tools.colorHex);
-      this._refreshRelatedColorsInPopover(this.tools.colorHex);
+      this._refreshRelatedColorsInPopover(this.relatedBaseHex || this.tools.colorHex);
 
       const recentBox = document.getElementById('recent-colors-bar');
       recentBox.innerHTML = '';
@@ -1037,8 +1050,10 @@ export class EditorUI {
       const btnVis = document.createElement('button');
       btnVis.className = 'icon-btn-sm';
       btnVis.title = '表示/非表示';
-      btnVis.textContent = layer.visible ? '👁' : '✕';
-      btnVis.style.opacity = layer.visible ? '1' : '0.4';
+      btnVis.innerHTML = layer.visible
+        ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+      btnVis.style.opacity = layer.visible ? '1' : '0.45';
       btnVis.onclick = (e) => {
         e.stopPropagation();
         layer.visible = !layer.visible;
@@ -1048,7 +1063,7 @@ export class EditorUI {
       const btnUp = document.createElement('button');
       btnUp.className = 'icon-btn-sm';
       btnUp.title = '上へ移動';
-      btnUp.textContent = '↑';
+      btnUp.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"/></svg>';
       btnUp.disabled = i === frame.layers.length - 1;
       btnUp.onclick = (e) => {
         e.stopPropagation();
@@ -1058,7 +1073,7 @@ export class EditorUI {
       const btnDown = document.createElement('button');
       btnDown.className = 'icon-btn-sm';
       btnDown.title = '下へ移動';
-      btnDown.textContent = '↓';
+      btnDown.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>';
       btnDown.disabled = i === 0;
       btnDown.onclick = (e) => {
         e.stopPropagation();
@@ -1068,7 +1083,7 @@ export class EditorUI {
       const btnDel = document.createElement('button');
       btnDel.className = 'icon-btn-sm';
       btnDel.title = 'レイヤー削除';
-      btnDel.textContent = '🗑';
+      btnDel.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
       btnDel.disabled = frame.layers.length <= 1;
       btnDel.onclick = (e) => {
         e.stopPropagation();
