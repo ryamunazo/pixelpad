@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <rect width="64" height="64" fill="#1e1e1e"/>
+  <rect x="8" y="8" width="48" height="48" fill="#262626"/>
+  <rect x="12" y="12" width="40" height="40" fill="#1a1a1a"/>
+  <!-- Pixel art grid motif in PICO-8 colors -->
+  <rect x="16" y="16" width="8" height="8" fill="#29ADFF"/>
+  <rect x="24" y="16" width="8" height="8" fill="#29ADFF"/>
+  <rect x="32" y="16" width="8" height="8" fill="#FFF1E8"/>
+  <rect x="16" y="24" width="8" height="8" fill="#29ADFF"/>
+  <rect x="24" y="24" width="8" height="8" fill="#FF004D"/>
+  <rect x="32" y="24" width="8" height="8" fill="#FFA300"/>
+  <rect x="40" y="24" width="8" height="8" fill="#FFEC27"/>
+  <rect x="16" y="32" width="8" height="8" fill="#00E436"/>
+  <rect x="24" y="32" width="8" height="8" fill="#FF004D"/>
+  <rect x="32" y="32" width="8" height="8" fill="#FF77A8"/>
+  <rect x="16" y="40" width="8" height="8" fill="#00E436"/>
+  <rect x="40" y="40" width="8" height="8" fill="#FFF1E8"/>
+</svg>

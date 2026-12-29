@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PixelPad">
+  <meta name="theme-color" content="#1e1e1e">
+  <title>PixelPad</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon.svg">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== ギャラリー画面 ==================== -->
+    <section id="gallery-view" class="view active" aria-label="マイギャラリー">
+      <header class="gallery-header">
+        <div class="gallery-brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="2" y="2" width="6" height="6" fill="#29ADFF"/>
+            <rect x="9" y="2" width="6" height="6" fill="#FF004D"/>
+            <rect x="16" y="2" width="6" height="6" fill="#FFEC27"/>
+            <rect x="2" y="9" width="6" height="6" fill="#00E436"/>
+            <rect x="9" y="9" width="6" height="6" fill="#FFF1E8"/>
+            <rect x="16" y="9" width="6" height="6" fill="#FFA300"/>
+            <rect x="2" y="16" width="6" height="6" fill="#FF77A8"/>
+            <rect x="9" y="16" width="6" height="6" fill="#83769C"/>
+          </svg>
+          <h1>PixelPad</h1>
+        </div>
+        <div class="gallery-actions">
+          <button id="btn-gallery-sync" class="btn btn-secondary" title="PC / GitHubクラウド同期設定・手動同期">
+            <span id="sync-status-dot" class="sync-dot hidden"></span>
+            <span id="sync-status-label">同期</span>
+          </button>
+          <button id="btn-gallery-select" class="btn btn-secondary" title="複数作品を選択して一括書き出し">
+            <span>複数選択</span>
+          </button>
+          <button id="btn-gallery-backup" class="btn btn-secondary" title="データ管理・バックアップ">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>データ管理</span>
+          </button>
+          <button id="btn-new-project" class="btn btn-primary" title="新規作成">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>新規作成</span>
+          </button>
+        </div>
+      </header>
+      <div id="gallery-batch-bar" class="gallery-batch-bar hidden">
+        <span id="batch-count-label">0件選択中</span>
+        <div class="batch-actions">
+          <button id="btn-batch-select-all" class="chip-btn">すべて選択</button>
+          <button id="btn-batch-export" class="btn btn-primary">一括書き出し (ZIP)</button>
+          <button id="btn-batch-cancel" class="btn btn-secondary">終了</button>
+        </div>
+      </div>
+      <main class="gallery-content">
+        <div id="gallery-grid" class="gallery-grid"></div>
+        <div id="gallery-empty" class="gallery-empty hidden">
+          <p>まだ作品がありません</p>
+          <button id="btn-empty-new" class="btn btn-primary">最初のドット絵を作成</button>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== エディタ画面 ==================== -->
+    <section id="editor-view" class="view" aria-label="エディタ">
+      <!-- 上部バー -->
+      <header class="editor-topbar">
+        <div class="topbar-left">
+          <button id="btn-back-gallery" class="icon-btn" title="保存してギャラリーへ戻る">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            <span class="btn-label-sm">ギャラリー</span>
+          </button>
+          <div class="divider-v"></div>
+          <button id="btn-undo" class="icon-btn" title="元に戻す (Undo / 2本指タップ)">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button id="btn-redo" class="icon-btn" title="やり直す (Redo / 3本指タップ)">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+          </button>
+        </div>
+
+        <div class="topbar-center">
+          <span id="status-info" class="status-info">1600% | X:-- Y:-- | 1/1F</span>
+          <span id="save-indicator" class="save-indicator" aria-live="polite"></span>
+        </div>
+
+        <div class="topbar-right">
+          <button id="btn-view-menu" class="icon-btn" title="表示設定">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+          </button>
+          <button id="btn-export" class="icon-btn" title="書き出し">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          </button>
+          <button id="btn-settings" class="icon-btn" title="設定">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- キャンバスワークスペース -->
+      <div class="editor-workspace">
+        <canvas id="main-canvas"></canvas>
+
+        <!-- 左ツールバー -->
+        <aside class="left-toolbar" aria-label="ツールバー">
+          <button id="btn-quick-toggle-pe" class="tool-btn quick-pe-btn" title="ペン⇔消しゴム切替">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+          </button>
+          <div class="divider-h"></div>
+          <button class="tool-btn active" data-tool="pencil" title="鉛筆">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="eraser" title="消しゴム">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 20H7L3 16c-.6-.6-.6-1.5 0-2.1l10-10c.6-.6 1.5-.6 2.1 0l6 6c.6.6.6 1.5 0 2.1L14 19"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="fill" title="バケツ塗りつぶし">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/><path d="M5 2l5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 2-3.5 2-3.5s2 1.9 2 3.5z"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="shape" title="図形（直線・矩形・楕円）">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="11" height="11"/><circle cx="15.5" cy="15.5" r="5.5"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="select" title="矩形選択">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"><rect x="4" y="4" width="16" height="16"/></svg>
+          </button>
+          <button class="tool-btn" data-tool="eyedropper" title="スポイト">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22l4-1 11-11-3-3L3 18l-1 4z"/><path d="M15 6l3 3"/><path d="M17.5 3.5a2.12 2.12 0 0 1 3 3L19 8l-3-3 1.5-1.5z"/></svg>
+          </button>
+
+          <div class="divider-h"></div>
+
+          <!-- ブラシサイズ -->
+          <div class="brush-size-control" title="ブラシサイズ">
+            <div id="brush-size-preview" class="brush-size-preview"></div>
+            <span id="brush-size-val" class="brush-size-val">1px</span>
+            <input id="brush-size-slider" type="range" min="1" max="16" value="1" orient="vertical" aria-label="ブラシサイズ">
+          </div>
+
+          <!-- ピクセルパーフェクト（L字角除去） -->
+          <button id="btn-pixel-perfect" class="tool-btn pp-btn active" title="ピクセルパーフェクト (1px鉛筆のL字角を自動除去)">
+            <span>角除去</span>
+          </button>
+
+          <!-- 対称描画切替 -->
+          <button id="btn-symmetry" class="tool-btn pp-btn" title="対称描画 (なし / 左右 / 上下 / 4方向)">
+            <span id="symmetry-label">対称</span>
+          </button>
+
+          <!-- トーン（ディザリング）切替 -->
+          <button id="btn-tone" class="tool-btn pp-btn" title="ドットトーン / ディザリング (通常 / 75% / 50% / 25%)">
+            <span id="tone-label">通常</span>
+          </button>
+        </aside>
+
+        <!-- ツールサブオプションバー（図形・バケツ・選択時のみ表示） -->
+        <div id="tool-subbar" class="tool-subbar hidden"></div>
+
+        <!-- 等倍プレビュー小窓 -->
+        <div id="preview-pip" class="preview-pip hidden">
+          <div class="pip-header">
+            <span class="pip-title">プレビュー</span>
+            <div class="pip-controls">
+              <button id="btn-pip-play" class="pip-btn" title="プレビュー再生/停止">▶</button>
+              <button id="btn-pip-tile" class="pip-btn" title="3×3タイル継ぎ目確認">タイル</button>
+              <button id="btn-pip-scale" class="pip-btn" title="倍率切替">2x</button>
+              <button id="btn-pip-close" class="pip-btn" title="閉じる">×</button>
+            </div>
+          </div>
+          <div class="pip-body">
+            <canvas id="pip-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- 表示設定ポップオーバー -->
+        <div id="popover-view" class="popover popover-top-right hidden">
+          <div class="popover-title">表示設定</div>
+          <label class="toggle-row">
+            <span>1pxグリッド</span>
+            <input type="checkbox" id="opt-grid-1px" checked>
+          </label>
+          <div class="form-row-inline">
+            <span>タイル補助線</span>
+            <select id="opt-tile-grid">
+              <option value="0">なし</option>
+              <option value="8">8×8</option>
+              <option value="16">16×16</option>
+              <option value="24">24×24</option>
+              <option value="32">32×32</option>
+            </select>
+          </div>
+          <label class="toggle-row">
+            <span>グリッドスナップ（編集単位）</span>
+            <input type="checkbox" id="opt-snap-grid">
+          </label>
+          <label class="toggle-row">
+            <span>等倍プレビュー小窓</span>
+            <input type="checkbox" id="opt-pip-visible">
+          </label>
+          <label class="toggle-row">
+            <span>左右反転表示</span>
+            <input type="checkbox" id="opt-flip-display">
+          </label>
+        </div>
+
+        <!-- レイヤーパネル（右側オーバーレイ） -->
+        <aside id="layer-panel" class="side-panel hidden" aria-label="レイヤーパネル">
+          <div class="panel-header">
+            <span>レイヤー</span>
+            <div class="panel-header-actions">
+              <button id="btn-layer-add" class="icon-btn-sm" title="レイヤー追加">＋</button>
+              <button id="btn-layer-close" class="icon-btn-sm" title="閉じる">×</button>
+            </div>
+          </div>
+          <div class="layer-controls">
+            <div class="layer-opacity-row">
+              <span>不透明度</span>
+              <input id="layer-opacity-slider" type="range" min="0" max="100" value="100">
+              <span id="layer-opacity-val">100%</span>
+            </div>
+            <div class="layer-action-row">
+              <button id="btn-layer-alphalock" class="chip-btn" title="アルファロック">αロック</button>
+              <button id="btn-layer-dup" class="chip-btn" title="レイヤー複製">複製</button>
+              <button id="btn-layer-merge-down" class="chip-btn" title="下のレイヤーと結合">下結合</button>
+              <button id="btn-layer-merge-all" class="chip-btn" title="全レイヤー結合">全結合</button>
+            </div>
+            <div class="layer-action-row">
+              <button id="btn-layer-flip-h" class="chip-btn" title="レイヤー左右反転">左右反転</button>
+              <button id="btn-layer-flip-v" class="chip-btn" title="レイヤー上下反転">上下反転</button>
+              <button id="btn-layer-outline" class="chip-btn" title="現在色で1px縁取りを自動生成">1px縁取</button>
+              <button id="btn-color-replace" class="chip-btn" title="色の一括置換 / 2Pカラー作成">色置換</button>
+              <button id="btn-hsv-adjust" class="chip-btn" title="色相・彩度・明度の色調補正">色調補正</button>
+              <button id="btn-frame-flip-h" class="chip-btn" title="フレーム全体左右反転">全左右</button>
+              <button id="btn-frame-flip-v" class="chip-btn" title="フレーム全体上下反転">全上下</button>
+            </div>
+          </div>
+          <div id="layer-list" class="layer-list"></div>
+        </aside>
+
+        <!-- パレットポップオーバー -->
+        <div id="popover-palette" class="popover popover-palette hidden">
+          <div class="palette-pop-header">
+            <select id="palette-select" aria-label="パレット選択"></select>
+            <label class="inline-check" title="パレット制限ロック">
+              <input type="checkbox" id="palette-lock-toggle">
+              <span>制限</span>
+            </label>
+            <label class="inline-check" title="色番号表示">
+              <input type="checkbox" id="palette-index-toggle">
+              <span>番号</span>
+            </label>
+            <button id="btn-palette-custom" class="chip-btn" title="カスタムパレット管理">編集</button>
+            <button id="btn-palette-close" class="icon-btn-sm" title="閉じる">×</button>
+          </div>
+          <div id="palette-swatches" class="palette-swatches"></div>
+          <div id="free-color-picker" class="free-color-picker hidden">
+            <div class="hsv-picker-wrap">
+              <div class="hsv-sv-box">
+                <canvas id="hsv-sv-canvas" width="220" height="120"></canvas>
+                <div id="hsv-sv-cursor" class="hsv-sv-cursor"></div>
+              </div>
+              <input type="range" id="hsv-hue-slider" class="hsv-hue-slider" min="0" max="359" value="0" aria-label="色相">
+            </div>
+            <div class="hsv-row">
+              <input type="color" id="free-color-input" value="#ffffff" aria-label="自由色ピッカー">
+              <input type="text" id="free-hex-input" value="#FFFFFF" maxlength="7" aria-label="HEXコード">
+              <button id="btn-add-fav-color" class="chip-btn">＋お気に入り</button>
+            </div>
+            <div class="color-sub-label">近い色・明暗（自動生成）</div>
+            <div id="related-colors-bar" class="related-colors-bar"></div>
+            <div class="color-sub-label">最近使った色</div>
+            <div id="recent-colors-bar" class="fav-swatches"></div>
+            <div class="color-sub-label">お気に入り</div>
+            <div id="fav-swatches" class="fav-swatches"></div>
+          </div>
+        </div>
+
+        <!-- タイムラインドロワー -->
+        <div id="timeline-drawer" class="timeline-drawer hidden">
+          <div class="timeline-controls">
+            <button id="btn-anim-play" class="chip-btn primary-chip" title="再生 / 一時停止">▶</button>
+            <button id="btn-anim-mode" class="chip-btn" title="再生モード切替">ループ</button>
+            <div class="fps-control">
+              <button id="btn-fps-dec" class="chip-btn">-</button>
+              <span id="fps-display">8 FPS</span>
+              <button id="btn-fps-inc" class="chip-btn">+</button>
+            </div>
+            <button id="btn-onion-toggle" class="chip-btn" title="オニオンスキンON/OFF">オニオン</button>
+            <button id="btn-onion-settings" class="chip-btn" title="オニオンスキン設定">⚙</button>
+            <div class="divider-v"></div>
+            <button id="btn-frame-add" class="chip-btn" title="新規空フレーム">＋新規</button>
+            <button id="btn-frame-dup" class="chip-btn" title="フレーム複製">複製</button>
+            <button id="btn-frame-left" class="chip-btn" title="左へ移動">◀</button>
+            <button id="btn-frame-right" class="chip-btn" title="右へ移動">▶</button>
+            <button id="btn-frame-del" class="chip-btn danger-chip" title="フレーム削除">削除</button>
+          </div>
+          <div id="frame-strip" class="frame-strip"></div>
+        </div>
+
+        <!-- オニオンスキン設定ポップオーバー -->
+        <div id="popover-onion" class="popover popover-onion hidden">
+          <div class="popover-title">オニオンスキン設定</div>
+          <div class="form-row-inline">
+            <span>表示範囲</span>
+            <select id="onion-range">
+              <option value="prev1">前1コマのみ</option>
+              <option value="both1">前後1コマ</option>
+              <option value="both2">前後2コマ</option>
+            </select>
+          </div>
+          <div class="form-row-inline">
+            <span>不透明度</span>
+            <input type="range" id="onion-opacity" min="10" max="60" value="30">
+            <span id="onion-opacity-val">30%</span>
+          </div>
+          <div class="form-row-inline">
+            <span>着色</span>
+            <select id="onion-tint">
+              <option value="tint">ティント(前:赤 / 次:青)</option>
+              <option value="normal">元色そのまま</option>
+            </select>
+          </div>
+          <div class="form-row-inline">
+            <span>表示位置</span>
+            <select id="onion-position">
+              <option value="back">背面</option>
+              <option value="front">前面</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下部クイックドック -->
+      <footer class="bottom-dock">
+        <div class="dock-color-group">
+          <button id="btn-current-color" class="current-color-btn" title="パレットを開く">
+            <span id="current-color-swatch" class="current-color-swatch"></span>
+          </button>
+          <div id="quick-palette-bar" class="quick-palette-bar"></div>
+        </div>
+        <div class="dock-right-group">
+          <button id="btn-dock-anim" class="dock-btn" title="アニメーションタイムライン">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><polygon points="10 9 15 12 10 15" fill="currentColor"/></svg>
+            <span id="badge-frame-count" class="dock-badge">1F</span>
+          </button>
+          <button id="btn-dock-layers" class="dock-btn" title="レイヤーパネル">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+            <span id="badge-layer-count" class="dock-badge">1</span>
+          </button>
+          <button id="btn-dock-fit" class="dock-btn" title="画面フィット">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== モーダル共通コンテナ ==================== -->
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <div id="modal-container" class="modal-container" role="dialog" aria-modal="true"></div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

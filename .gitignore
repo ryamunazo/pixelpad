@@ -1,0 +1,7 @@
+# PixelPad ローカル同期データ・開発ドキュメント・一時ファイル（GitHubへ誤コミット防止）
+docs/
+sync_data/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
